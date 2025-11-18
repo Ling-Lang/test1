@@ -1,54 +1,18 @@
 package main
 
 import (
-	"encoding/json"
 	"flag"
-	"fmt"
+	_ "fmt"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"golearn/helper"
+
 	"github.com/bwmarrin/discordgo"
 	"github.com/joho/godotenv"
 )
-
-// Struktur für die API-Antwort
-type server_status struct {
-	Online bool `json:"online"`
-}
-type DeepServerStatus struct {
-	Players struct {
-		Status struct {
-			Online bool `json:"online"`
-		} `json:"status"`
-	} `json:"stats"`
-}
-
-func check_online(ip string) string {
-	addr := "https://api.mcsrvstat.us/3/" + ip
-	log.Println("Checking online ", addr)
-	resp, err := http.Get("https://api.mcsrvstat.us/3/" + ip)
-	log.Println(ip)
-	if err != nil {
-		log.Println("API-Fehler:", err)
-		return "Fehler: Konnte den Server-Status nicht abrufen."
-	}
-	defer resp.Body.Close()
-
-	var s server_status
-	if err := json.NewDecoder(resp.Body).Decode(&s); err != nil {
-		log.Println("JSON-Decode-Fehler:", err)
-		return "Fehler: Server-Antwort konnte nicht gelesen werden."
-	}
-
-	if s.Online {
-		return fmt.Sprintf("Der Server **%s** ist online! ✅", ip)
-	} else {
-		return fmt.Sprintf("Der Server **%s** ist offline. ❌", ip)
-	}
-}
 
 var commands = []*discordgo.ApplicationCommand{
 	{
@@ -58,51 +22,64 @@ var commands = []*discordgo.ApplicationCommand{
 			{
 				Type:        discordgo.ApplicationCommandOptionString,
 				Name:        "server-ip",
-				Description: "Die IP-Adresse des Servers (z.B. hypixel.net)",
+				Description: "The server address",
 				Required:    true,
 			},
 		},
 	},
 	{
-		Name:        "ping",
-		Description: "Ein einfacher Ping-Test",
+		Name:        "playercount",
+		Description: "Checks the Playercount of online player",
+		Options: []*discordgo.ApplicationCommandOption{
+			{
+				Type:        discordgo.ApplicationCommandOptionString,
+				Name:        "server-address",
+				Description: "The server address",
+				Required:    true,
+			},
+		},
 	},
 }
 var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.InteractionCreate){
 	"status": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
-		// Optionen auslesen
 		options := i.ApplicationCommandData().Options
 		optionMap := make(map[string]*discordgo.ApplicationCommandInteractionDataOption, len(options))
 		for _, opt := range options {
 			optionMap[opt.Name] = opt
 		}
-
-		// Standard-IP, falls keine angegeben wird (sollte durch 'Required: true' nicht passieren)
 		ip := "hypixel.net"
 		if opt, ok := optionMap["server-ip"]; ok {
 			ip = opt.StringValue()
 		}
-
-		// Sofort antworten, dass wir prüfen (um Timeouts zu vermeiden)
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
 		})
-
-		// Status prüfen
-		message := check_online(ip)
-
-		// Antwort aktualisieren
+		message := helper.CheckOnline(ip)
 		s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
 			Content: &message,
 		})
 	},
-	"ping": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	"playercount": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
+		options := i.ApplicationCommandData().Options
+		optionMap := make(map[string]*discordgo.ApplicationCommandInteractionDataOption, len(options))
+		for _, opt := range options {
+			optionMap[opt.Name] = opt
+		}
+		ip := "hypixel.net"
+		if opt, ok := optionMap["server-address"]; ok {
+			ip = opt.StringValue()
+		}
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-			Type: discordgo.InteractionResponseChannelMessageWithSource,
-			Data: &discordgo.InteractionResponseData{
-				Content: "Pong! 🏓",
-			},
+			Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
 		})
+		message := helper.CheckPlayerOnline(ip)
+		log.Println(message)
+		_, err := s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
+			Content: &message,
+		})
+		if err != nil {
+			return
+		}
 	},
 }
 
