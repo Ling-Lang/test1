@@ -1,6 +1,11 @@
 on: [push]
 jobs:
   test:
-    runs-on: docker
+    runs-on: docker # This selects a runner that supports Docker execution
+    container:
+      # Use the image you want. This could be public (like Alpine, Ubuntu, etc.)
+      # or an image hosted in your Forgejo Container Registry or another private registry.
+      image: **alpine:latest**
     steps:
+      - run: echo "Running inside the $(cat /etc/os-release | grep '^NAME=' | cut -d'=' -f2 | tr -d '"') container!"
       - run: echo All good!
