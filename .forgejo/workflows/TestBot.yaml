@@ -9,6 +9,8 @@ on:
 jobs:
   # 1. Test Job
   test-bot:
+    # NEU: Läuft nur, wenn "[test]" in der Commit-Nachricht steht
+    if: contains(github.event.head_commit.message, '[test]')
     runs-on: docker
     container:
       image: node:20-bullseye
@@ -97,4 +99,4 @@ jobs:
           USER: ${{ secrets.SSH_USER }}
           PORT: ${{ secrets.SSH_PORT }}
         run: |
-          ssh -p $PORT $USER@$HOST "cd /home/$USER/discord-bot && docker compose pull && docker compose up -d"
+          ssh -p $PORT $USER@$HOST "cd /opt/discord-bot && docker compose pull && docker compose up -d"
