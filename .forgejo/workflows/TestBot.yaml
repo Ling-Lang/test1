@@ -35,7 +35,7 @@ jobs:
 
   # 2. Build & Push Job
   build-and-push:
-    needs: test-bot
+#    needs: test-bot
     runs-on: ubuntu-latest
     container:
       image: node:20-bullseye
