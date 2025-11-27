@@ -9,8 +9,7 @@ on:
 jobs:
   # 1. Test Job
   test-bot:
-    # Wir nutzen ubuntu-latest, da du deinen Runner so konfiguriert hast (node:20-bullseye)
-    runs-on: docker
+    runs-on: ubuntu-latest
     container:
       image: node:20-bullseye
     steps:
@@ -33,42 +32,54 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: go run main.go -test
 
-  # 2. Build & Push Job
+  # 2. Build & Push Job (Aktualisiert auf Docker Actions)
   build-and-push:
     needs: test-bot
-    runs-on: docker
-    # Wir bleiben beim Node-Image, damit 'checkout' funktioniert.
-    # Docker installieren wir einfach nach.
+    runs-on: ubuntu-latest
     container:
       image: node:20-bullseye
+      # WICHTIG: Socket muss gemountet sein für Buildx
       volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     steps:
-      - name: Docker CLI installieren
+      # Wir brauchen git für checkout und docker cli für die Kommunikation zum Socket
+      - name: System-Tools installieren
         run: |
           apt-get update
-          apt-get install -y docker.io
+          apt-get install -y docker.io git
 
       - name: Code auschecken
         uses: actions/checkout@v3
 
-      - name: Clean Registry URL
+      - name: Registry Host bereinigen
+        # Wir entfernen https://, damit wir den Hostnamen sauber an die Actions übergeben können
         run: echo "REGISTRY_HOST=$(echo ${{ github.server_url }} | sed 's~http[s]*://~~g')" >> $GITHUB_ENV
 
-      - name: Bei Forgejo Registry einloggen
-        run: docker login -u ${{ github.actor }} -p ${{ secrets.FORGEJO_REGISTRY_TOKEN }} ${{ env.REGISTRY_HOST }}
+      # Bereitet Docker Buildx vor (notwendig für die build-push-action)
+      - name: Docker Buildx einrichten
+        uses: docker/setup-buildx-action@v3
 
-      - name: Docker Image bauen
-        run: docker build -t ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest .
+      # Login Action ersetzt den manuellen Befehl
+      - name: Bei Registry einloggen
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY_HOST }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.FORGEJO_REGISTRY_TOKEN }}
 
-      - name: Docker Image hochladen (Push)
-        run: docker push ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest
+      # Die eigentliche Build & Push Action
+      - name: Bauen und Hochladen
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          # Hier setzen wir das Tag zusammen
+          tags: ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest
 
   # 3. Deploy Job
   deploy:
     needs: build-and-push
-    runs-on: docker
-    # Hier ist Alpine okay, da wir keine Actions (wie checkout) nutzen, sondern nur Shell-Befehle
+    runs-on: ubuntu-latest
     container:
       image: alpine:latest
     steps:
