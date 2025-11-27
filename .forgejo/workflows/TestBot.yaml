@@ -1,0 +1,33 @@
+name: Go Build and Test
+run-name: ${{ gitea.actor }} testet den Discord Bot 🚀
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test-bot:
+    runs-on: docker
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v3
+
+      - name: Go aufsetzen
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+
+      - name: Abhängigkeiten laden
+        run: go mod tidy
+
+      # Schritt 1: Bauen (braucht meist keinen Token, außer du hast private Module)
+      - name: Code bauen
+        run: go build -v ./...
+
+      # Schritt 2: Testen
+      # Hier übergeben wir das Secret!
+      - name: Tests ausführen
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        run: go test -v ./...
