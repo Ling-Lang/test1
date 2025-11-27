@@ -59,7 +59,7 @@ func CheckPlayerOnline(ip string) string {
 	}
 	log.Println(s.Players.POnline)
 	if s.Players.POnline > 0 {
-		return fmt.Sprintf("Auf dem Server **%s** sind **%d** Spieler test push", ip, s.Players.POnline)
+		return fmt.Sprintf("Auf dem Server **%s** sind **%d** Spieler", ip, s.Players.POnline)
 	} else {
 		return fmt.Sprintf("Auf dem Server **%s** sind keine Spieler", ip)
 	}
