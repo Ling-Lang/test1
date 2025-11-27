@@ -8,7 +8,7 @@ on:
 
 jobs:
   test-bot:
-    runs-on: ubuntu-latest
+    runs-on: docker
     steps:
       - name: Check files
         uses: actions/checkout@v3
