@@ -9,6 +9,7 @@ on:
 jobs:
   # 1. Test Job
   test-bot:
+    # Wir nutzen ubuntu-latest, da du deinen Runner so konfiguriert hast (node:20-bullseye)
     runs-on: docker
     container:
       image: node:20-bullseye
@@ -36,23 +37,26 @@ jobs:
   build-and-push:
     needs: test-bot
     runs-on: docker
-    # FIX: Wir nutzen das offizielle Docker-Image, damit der 'docker' Befehl verfügbar ist.
+    # Wir bleiben beim Node-Image, damit 'checkout' funktioniert.
+    # Docker installieren wir einfach nach.
     container:
-      image: docker:latest
+      image: node:20-bullseye
     steps:
+      - name: Docker CLI installieren
+        run: |
+          apt-get update
+          apt-get install -y docker.io
+
       - name: Code auschecken
         uses: actions/checkout@v3
 
-      # NEW: Fix to remove "https://" from the URL for Docker tagging
       - name: Clean Registry URL
         run: echo "REGISTRY_HOST=$(echo ${{ github.server_url }} | sed 's~http[s]*://~~g')" >> $GITHUB_ENV
 
       - name: Bei Forgejo Registry einloggen
-        # We use the new Secret here!
         run: docker login -u ${{ github.actor }} -p ${{ secrets.FORGEJO_REGISTRY_TOKEN }} ${{ env.REGISTRY_HOST }}
 
       - name: Docker Image bauen
-        # We use the cleaned Host URL here
         run: docker build -t ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest .
 
       - name: Docker Image hochladen (Push)
@@ -62,6 +66,7 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: docker
+    # Hier ist Alpine okay, da wir keine Actions (wie checkout) nutzen, sondern nur Shell-Befehle
     container:
       image: alpine:latest
     steps:
