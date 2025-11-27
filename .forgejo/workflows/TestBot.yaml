@@ -1,5 +1,5 @@
 name: CI/CD Pipeline
-run-name: ${{ gitea.actor }} deployt den Bot 🚀
+run-name: ${{ github.actor }} deployt den Bot 🚀
 
 on:
   push:
@@ -42,18 +42,18 @@ jobs:
 
       # NEW: Fix to remove "https://" from the URL for Docker tagging
       - name: Clean Registry URL
-        run: echo "REGISTRY_HOST=$(echo ${{ gitea.server_url }} | sed 's~http[s]*://~~g')" >> $GITHUB_ENV
+        run: echo "REGISTRY_HOST=$(echo ${{ github.server_url }} | sed 's~http[s]*://~~g')" >> $GITHUB_ENV
 
       - name: Bei Forgejo Registry einloggen
         # We use the new Secret here!
-        run: docker login -u ${{ gitea.actor }} -p ${{ secrets.FORGEJO_REGISTRY_TOKEN }} ${{ env.REGISTRY_HOST }}
+        run: docker login -u ${{ github.actor }} -p ${{ secrets.FORGEJO_REGISTRY_TOKEN }} ${{ env.REGISTRY_HOST }}
 
       - name: Docker Image bauen
         # We use the cleaned Host URL here
-        run: docker build -t ${{ env.REGISTRY_HOST }}/${{ gitea.repository }}:latest .
+        run: docker build -t ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest .
 
       - name: Docker Image hochladen (Push)
-        run: docker push ${{ env.REGISTRY_HOST }}/${{ gitea.repository }}:latest
+        run: docker push ${{ env.REGISTRY_HOST }}/${{ github.repository }}:latest
 
   # 3. Deploy Job
   deploy:
