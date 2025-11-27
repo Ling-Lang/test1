@@ -44,7 +44,12 @@ jobs:
       - name: System-Tools installieren
         run: |
           apt-get update
-          apt-get install -y docker.io git
+          apt-get install -y git curl
+          curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-26.1.3.tgz -o docker.tgz
+          tar xzvf docker.tgz
+          cp docker/docker /usr/local/bin/
+          rm -rf docker docker.tgz
+
 
       - name: Code auschecken
         uses: actions/checkout@v3
