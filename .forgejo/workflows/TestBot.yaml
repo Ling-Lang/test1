@@ -77,4 +77,4 @@ jobs:
           USER: ${{ secrets.SSH_USER }}
           PORT: ${{ secrets.SSH_PORT }}
         run: |
-          ssh -p $PORT $USER@$HOST "cd /opt/discord-bot && docker compose pull && docker compose up -d"
+          ssh -p $PORT $USER@$HOST "cd /home/$USER/discord_bot && docker compose pull && docker compose up -d"
