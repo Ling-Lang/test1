@@ -9,27 +9,27 @@ on:
 jobs:
   test-bot:
     runs-on: docker
+    # WICHTIG: Wir nutzen direkt einen Go-Container.
+    # Das spart Zeit, weil Go nicht erst installiert werden muss.
     container:
-      image: node:20-bullseye
+      image: golang:1.21
     steps:
-      - name: Check files
+      - name: Code auschecken
         uses: actions/checkout@v3
 
-      - name: Go aufsetzen
-        uses: actions/setup-go@v4
-        with:
-          go-version: '1.21'
+      # 'setup-go' Schritt entfernt -> ist im Container schon drin!
 
       - name: Abhängigkeiten laden
         run: go mod tidy
 
-      # Schritt 1: Bauen (braucht meist keinen Token, außer du hast private Module)
-      - name: Code bauen
-        run: go build -v ./...
+      # Schritt 1: Unit Tests (Prüft die Logik der Helper-Funktionen)
+      - name: Unit Tests ausführen
+        run: go test -v ./helper/...
 
-      # Schritt 2: Testen
-      # Hier übergeben wir das Secret!
-      - name: Tests ausführen
+      # Schritt 2: Integrationstest
+      # Startet den Bot mit dem -test Flag. Er verbindet sich, wartet 10s und beendet sich.
+      # Wenn der Token falsch ist, schlägt dieser Schritt fehl.
+      - name: Integrationstest (Verbindung zu Discord prüfen)
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-        run: go test -v ./...
+        run: go run main.go -test

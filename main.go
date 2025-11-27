@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"golearn/helper"
 
@@ -83,8 +84,10 @@ var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.Interac
 	},
 }
 
+// 2. Zugriff auf Variable
 func main() {
-	// .env laden
+	testMode := flag.Bool("test", false, "Test mode")
+
 	err := godotenv.Load()
 	if err != nil {
 		log.Println("Info: Keine .env Datei gefunden, nutze Umgebungsvariablen.")
@@ -93,8 +96,9 @@ func main() {
 	token := os.Getenv("DISCORD_TOKEN")
 	if token == "" {
 		log.Fatal("Fehler: DISCORD_TOKEN ist nicht gesetzt.")
-	}
+		token = os.Getenv("DISCORD_TOKEN")
 
+	}
 	flag.Parse()
 	s, err := discordgo.New("Bot " + token)
 	if err != nil {
@@ -121,7 +125,17 @@ func main() {
 	}
 	log.Println("Alle Befehle erfolgreich registriert!")
 	stop := make(chan os.Signal, 1)
+	if *testMode {
+		log.Println("⚠️ TESTMODUS AKTIV: Der Bot wird sich in 10 Sekunden selbst beenden.")
+		go func() {
+			time.Sleep(10 * time.Second)
+			log.Println("✅ Testmodus: 10 Sekunden sind um. Verbindung war erfolgreich. Beende Prozess.")
+			// Wir simulieren ein SIGINT (wie STRG+C), damit der Code unten sauber aufräumt
+			stop <- os.Interrupt
+		}()
+	}
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
 	<-stop
 	log.Println("Fahre herunter und lösche Befehle...")
 	for _, v := range registeredCommands {
