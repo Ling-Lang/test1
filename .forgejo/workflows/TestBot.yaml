@@ -41,6 +41,8 @@ jobs:
     # Docker installieren wir einfach nach.
     container:
       image: node:20-bullseye
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock
     steps:
       - name: Docker CLI installieren
         run: |
