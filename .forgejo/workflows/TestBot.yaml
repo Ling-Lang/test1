@@ -10,7 +10,7 @@ jobs:
   test-bot:
     runs-on: docker
     steps:
-      - name: Code auschecken
+      - name: Check files
         uses: actions/checkout@v3
 
       - name: Go aufsetzen
