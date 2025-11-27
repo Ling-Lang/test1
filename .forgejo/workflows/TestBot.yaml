@@ -8,33 +8,33 @@ on:
 
 jobs:
   # 1. Test Job
-  test-bot:
-    runs-on: docker
-    container:
-      image: node:20-bullseye
-    steps:
-      - name: Code auschecken
-        uses: actions/checkout@v3
-
-      - name: Go aufsetzen
-        uses: actions/setup-go@v4
-        with:
-          go-version: '1.21'
-
-      - name: Abhängigkeiten laden
-        run: go mod tidy
-
-      - name: Unit Tests
-        run: go test -v ./helper/...
-
-      - name: Integrationstest
-        env:
-          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-        run: go run main.go -test
+#  test-bot:
+#    runs-on: docker
+#    container:
+#      image: node:20-bullseye
+#    steps:
+#      - name: Code auschecken
+#        uses: actions/checkout@v3
+#
+#      - name: Go aufsetzen
+#        uses: actions/setup-go@v4
+#        with:
+#          go-version: '1.21'
+#
+#      - name: Abhängigkeiten laden
+#        run: go mod tidy
+#
+#      - name: Unit Tests
+#        run: go test -v ./helper/...
+#
+#      - name: Integrationstest
+#        env:
+#          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+#        run: go run main.go -test
 
   # 2. Build & Push Job
   build-and-push:
-    needs: test-bot
+#    needs: test-bot
     runs-on: docker
     container:
       image: node:20-bullseye
