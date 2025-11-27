@@ -1,5 +1,5 @@
-name: Go Build and Test
-run-name: ${{ gitea.actor }} testet den Discord Bot 🚀
+name: CI/CD Pipeline
+run-name: ${{ gitea.actor }} deployt den Bot 🚀
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - main
 
 jobs:
+  # 1. Test Job (Hast du schon)
   test-bot:
     runs-on: docker
     container:
@@ -15,7 +16,6 @@ jobs:
       - name: Code auschecken
         uses: actions/checkout@v3
 
-      # Da wir jetzt im Node-Container sind, müssen wir Go wieder installieren
       - name: Go aufsetzen
         uses: actions/setup-go@v4
         with:
@@ -24,10 +24,52 @@ jobs:
       - name: Abhängigkeiten laden
         run: go mod tidy
 
-      - name: Unit Tests ausführen
+      - name: Unit Tests
         run: go test -v ./helper/...
 
-      - name: Integrationstest (Verbindung zu Discord prüfen)
+      - name: Integrationstest
         env:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: go run main.go -test
+
+  # 2. Build & Push Job (Neu!)
+  build-and-push:
+    needs: test-bot # Läuft nur, wenn Tests grün sind
+    runs-on: docker # Hier brauchen wir Docker-in-Docker oder Host-Docker
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v3
+
+      - name: Bei Forgejo Registry einloggen
+        # Gitea/Forgejo stellt diese Variablen automatisch bereit
+        run: docker login -u ${{ gitea.actor }} -p ${{ secrets.GITHUB_TOKEN }} ${{ gitea.server_url }}
+
+      - name: Docker Image bauen
+        # Achtung: Pfad zur Registry muss kleingeschrieben sein!
+        run: docker build -t ${{ gitea.server_url }}/${{ gitea.repository }}:latest .
+
+      - name: Docker Image hochladen (Push)
+        run: docker push ${{ gitea.server_url }}/${{ gitea.repository }}:latest
+
+  # 3. Deploy Job (Neu!)
+  deploy:
+    needs: build-and-push
+    runs-on: docker
+    container:
+      image: alpine:latest # Kleines Image für SSH
+    steps:
+      - name: SSH Key einrichten
+        run: |
+          apk add --no-cache openssh-client
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          # Host Key Verification ausschalten (einfacher für den Anfang)
+          echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+
+      - name: Auf Server deployen
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh $USER@$HOST "cd /opt/discord-bot && docker compose pull && docker compose up -d"
