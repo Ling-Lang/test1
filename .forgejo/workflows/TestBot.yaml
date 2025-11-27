@@ -9,6 +9,8 @@ on:
 jobs:
   test-bot:
     runs-on: docker
+    container:
+      image: node:20-bullseye
     steps:
       - name: Check files
         uses: actions/checkout@v3
