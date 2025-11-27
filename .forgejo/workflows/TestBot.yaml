@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  # 1. Test Job (Hast du schon)
+  # 1. Test Job
   test-bot:
     runs-on: docker
     container:
@@ -32,35 +32,35 @@ jobs:
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: go run main.go -test
 
-  # 2. Build & Push Job (Neu!)
+  # 2. Build & Push Job
   build-and-push:
-    container:
-      image: docker:latest
-      volumes:
-        - /var/run/docker.sock:/var/run/docker.sock
-    needs: test-bot # Läuft nur, wenn Tests grün sind
-    runs-on: docker # Hier brauchen wir Docker-in-Docker oder Host-Docker
+    needs: test-bot
+    runs-on: docker
     steps:
       - name: Code auschecken
         uses: actions/checkout@v3
 
+      # NEW: Fix to remove "https://" from the URL for Docker tagging
+      - name: Clean Registry URL
+        run: echo "REGISTRY_HOST=$(echo ${{ gitea.server_url }} | sed 's~http[s]*://~~g')" >> $GITHUB_ENV
+
       - name: Bei Forgejo Registry einloggen
-        # Gitea/Forgejo stellt diese Variablen automatisch bereit
-        run: docker login -u ${{ gitea.actor }} -p ${{ secrets.GITHUB_TOKEN }} ${{ gitea.server_url }}
+        # We use the new Secret here!
+        run: docker login -u ${{ gitea.actor }} -p ${{ secrets.FORGEJO_REGISTRY_TOKEN }} ${{ env.REGISTRY_HOST }}
 
       - name: Docker Image bauen
-        # Achtung: Pfad zur Registry muss kleingeschrieben sein!
-        run: docker build -t ${{ gitea.server_url }}/${{ gitea.repository }}:latest .
+        # We use the cleaned Host URL here
+        run: docker build -t ${{ env.REGISTRY_HOST }}/${{ gitea.repository }}:latest .
 
       - name: Docker Image hochladen (Push)
-        run: docker push ${{ gitea.server_url }}/${{ gitea.repository }}:latest
+        run: docker push ${{ env.REGISTRY_HOST }}/${{ gitea.repository }}:latest
 
-  # 3. Deploy Job (Neu!)
+  # 3. Deploy Job
   deploy:
     needs: build-and-push
     runs-on: docker
     container:
-      image: alpine:latest # Kleines Image für SSH
+      image: alpine:latest
     steps:
       - name: SSH Key einrichten
         run: |
@@ -68,7 +68,6 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-          # Host Key Verification ausschalten (einfacher für den Anfang)
           echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
       - name: Auf Server deployen
@@ -77,4 +76,4 @@ jobs:
           USER: ${{ secrets.SSH_USER }}
           PORT: ${{ secrets.SSH_PORT }}
         run: |
-          ssh -p $PORT $USER@$HOST "cd /home/$USER/discord_bot && docker compose pull && docker compose up -d"
+          ssh -p $PORT $USER@$HOST "cd /home/$USER/discord-bot && docker compose pull && docker compose up -d"
