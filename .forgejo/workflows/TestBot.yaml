@@ -34,6 +34,10 @@ jobs:
 
   # 2. Build & Push Job (Neu!)
   build-and-push:
+    container:
+      image: docker:latest
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock
     needs: test-bot # Läuft nur, wenn Tests grün sind
     runs-on: docker # Hier brauchen wir Docker-in-Docker oder Host-Docker
     steps:
@@ -71,5 +75,6 @@ jobs:
         env:
           HOST: ${{ secrets.SSH_HOST }}
           USER: ${{ secrets.SSH_USER }}
+          PORT: ${{ secrets.SSH_PORT }}
         run: |
-          ssh $USER@$HOST "cd /opt/discord-bot && docker compose pull && docker compose up -d"
+          ssh -p $PORT $USER@$HOST "cd /opt/discord-bot && docker compose pull && docker compose up -d"
