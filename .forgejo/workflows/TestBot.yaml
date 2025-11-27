@@ -86,6 +86,6 @@ jobs:
           HOST: ${{ secrets.SSH_HOST }}
           USER: ${{ secrets.SSH_USER }}
           PORT: ${{ secrets.SSH_PORT }}
-          PATH: ${{ vars.PATH }}
+          BOT_PATH: ${{ vars.BOT_PATH }}
         run: |
-          ssh -p $PORT $USER@$HOST "cd $PATH && docker compose pull && docker compose down && docker compose up -d"
+          ssh -p $PORT $USER@$HOST "cd BOT_PATH && docker compose pull && docker compose down && docker compose up -d"
