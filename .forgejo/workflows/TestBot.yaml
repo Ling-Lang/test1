@@ -36,6 +36,9 @@ jobs:
   build-and-push:
     needs: test-bot
     runs-on: docker
+    # FIX: Wir nutzen das offizielle Docker-Image, damit der 'docker' Befehl verfügbar ist.
+    container:
+      image: docker:latest
     steps:
       - name: Code auschecken
         uses: actions/checkout@v3
