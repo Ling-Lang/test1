@@ -35,7 +35,7 @@ func CheckOnline(ip string) string {
 	}
 
 	if s.Online {
-		return fmt.Sprintf("Patriks Server **%s** ist online! ✅", ip)
+		return fmt.Sprintf("Der Server **%s** ist online! ✅", ip)
 	} else {
 		return fmt.Sprintf("Der Server **%s** ist offline. ❌", ip)
 	}
