@@ -69,33 +69,7 @@ jobs:
     container:
       image: alpine:latest
     steps:
-      - name: Check commit
-        id: check_conditions
-        shell: bash
-        run: |
-          SHOULD_RUN="false"
-            if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-                        echo "Event is a Tag push. Running..."
-                        SHOULD_RUN="true"
-                      else
-                        # 2. Check the commit message manually using git log
-                        # We use `git log -1 --pretty=%B` to get the raw message of the checked-out commit
-                        COMMIT_MSG=$(git log -1 --pretty=%B)
-                        echo "Commit Message found: $COMMIT_MSG"
-
-                        # Check if message contains specific word (e.g., "DEPLOY")
-                        if [[ "$COMMIT_MSG" == *"DEPLOY"* ]]; then
-                          echo "Keyword 'DEPLOY' found. Running..."
-                          SHOULD_RUN="true"
-                        else
-                          echo "No tag and no keyword found. Skipping tasks."
-                        fi
-                      fi
-
-                      # Write the result to Forgejo outputs
-                      echo "should_run=$SHOULD_RUN" >> $GITHUB_OUTPUT
       - name: SSH
-        if: steps.check_conditions.outputs.should_run == 'true'
         run: |
           apk add --no-cache openssh-client
           mkdir -p ~/.ssh
@@ -104,7 +78,6 @@ jobs:
           echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
       - name: Deploy on server
-        if: steps.check_conditions.outputs.should_run == 'true'
         env:
           HOST: ${{ secrets.SSH_HOST }}
           USER: ${{ secrets.SSH_USER }}
