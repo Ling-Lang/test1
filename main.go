@@ -15,6 +15,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// help
 var commands = []*discordgo.ApplicationCommand{
 	{
 		Name:        "status",
