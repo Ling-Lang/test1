@@ -5,14 +5,11 @@ on:
   push:
     branches:
       - main
-
 jobs:
 #   1. Test Job
   test-bot:
     if: contains(${{ env.GIT_COMMIT_MESSAGE_SUBJECT }}, '[test]')
     runs-on: ubuntu-latest
-    container:
-      image: node:20-bullseye
     steps:
       - name: Checkout
         uses: actions/checkout@v3
@@ -37,9 +34,6 @@ jobs:
   build-and-push:
 #    needs: test-bot
     runs-on: ubuntu-latest
-    container:
-      image: node:20-bullseye
-      # WICHTIG: "volumes" entfernt, da der Runner dies nun per "automount" selbst erledigt!
     steps:
       - name: Load tools
         run: |
